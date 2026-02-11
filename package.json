@@ -1,0 +1,20 @@
+{
+	"name": "sds-scraper",
+	"version": "1.0.0",
+	"description": "Standable, reusable script that will search sds sheets and pull data from them.",
+	"main": "main.js",
+	"scripts": {
+		"test": "echo \"Error: no test specified\" && exit 1"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"type": "module",
+	"dependencies": {
+		"fetch": "^1.1.0",
+		"node-fetch": "^3.3.2",
+		"pdfjs": "^2.5.4",
+		"pdfjs-dist": "^5.4.624",
+		"puppeteer": "^24.37.2"
+	}
+}
