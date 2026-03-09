@@ -2,6 +2,7 @@ import {
 	puppeteer,
 	fs,
 	path,
+	fileURLToPath,
 	pdfjsLib,
 	pdfParse,
 	fetch,
@@ -11,6 +12,10 @@ import {
 	splitBySections,
 	generateConfidenceScore,
 } from '../../utils/imports.js';
+
+const _filename = fileURLToPath(import.meta.url);
+const _dirname = path.dirname(_filename);
+const fromHere = (...p) => path.resolve(_dirname, ...p);
 
 export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 	const casNumber = chemicalData.casNumber;
@@ -32,7 +37,7 @@ export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 		return Array.from(document.querySelectorAll('a'))
 			.map((a) => a.href)
 			.filter((href) => href && href.toLowerCase().includes('partnumber'))
-			.slice(0, 5); //first 5 links on the page
+			.slice(1, 2); //first 5 links on the page
 	});
 
 	console.log('SDS LINKS LENGTH', sdsLinks.length);
@@ -54,9 +59,9 @@ export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 
 		//if confidence score is higher than previous score, update it
 		if (
-			!bestSDS.sdsConfidenceScore ||
-			(sdsData.sdsConfidenceScore &&
-				sdsData.sdsConfidenceScore > bestSDS.sdsConfidenceScore)
+			!bestSDS.confidenceScore ||
+			(sdsData.confidenceScore &&
+				sdsData.confidenceScore > bestSDS.confidenceScore)
 		) {
 			console.log('New Best SDS found');
 			bestSDS = sdsData;
@@ -64,7 +69,7 @@ export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 		}
 
 		//if confidence score is over 70, it passes, else we check the next sds
-		if (bestSDS.sdsConfidenceScore > 70) {
+		if (bestSDS.confidenceScore >= 70) {
 			console.log('SDS PASSES VALIDATION');
 			return bestSDS;
 		} else {
@@ -72,7 +77,7 @@ export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 			console.log('Checking next SDS for better confidence score');
 			console.log('==============================');
 
-			//sleep to avoid IP bans
+			//sleep to avoid IP bans/rate limiting
 			await sleep();
 		}
 	}
@@ -93,11 +98,11 @@ async function pdfExtract(currLink, cookieString) {
 		};
 
 		//save a path to file
-		const saveDir = './data/temp_pdf';
+		const saveDir = fromHere('../../../data/temp_pdf');
 		if (!fs.existsSync(saveDir)) fs.mkdirSync(saveDir, { recursive: true });
 
-		const pdfPath = `${saveDir}/temp.pdf`;
-		const textPath = `${saveDir}/temp.txt`;
+		const pdfPath = path.join(saveDir, 'temp.pdf');
+		const textPath = path.join(saveDir, 'temp.txt');
 
 		const res = await fetch(currLink, { headers });
 		if (!res.ok) throw new Error(`Failed to fetch ${res.status}`);

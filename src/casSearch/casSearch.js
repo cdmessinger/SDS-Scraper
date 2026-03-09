@@ -3,6 +3,7 @@ import {
 	parsePubChemData,
 	fetchFromPubChem,
 	buildChemicalData,
+	formatChemicalData,
 } from '../utils/imports.js';
 
 export async function casSearch(item, browser, page, cookieString) {
@@ -45,7 +46,6 @@ export async function casSearch(item, browser, page, cookieString) {
 			);
 		} else {
 			console.log(`Successfully parsed data for ${casNumber}`);
-			console.log(parsedData);
 			//fill in what we got for the return object
 			chemicalData = buildChemicalData(chemicalData, parsedData);
 
@@ -78,7 +78,9 @@ export async function casSearch(item, browser, page, cookieString) {
 			errorStatements.push(error);
 		}
 	}
-	console.log('Finished Chemical Data Object:', chemicalData);
+
+	//format our data block for return
+	chemicalData = formatChemicalData(chemicalData);
 
 	return chemicalData;
 }

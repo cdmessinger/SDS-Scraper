@@ -81,26 +81,87 @@ export function pdfParse(chemicalData, textPath) {
 			);
 		}
 
+		//grab CAS Numbers and all components from section 3
+		let section3Match = text.match(
+			/<<<SECTION_3_START>>>([\s\S]*?)<<<SECTION_4_START>>>/,
+		);
+
+		let section3 = section3Match ? section3Match[1] : '';
+
+		const chemicals = [];
+		const regex =
+			/([A-Za-z][A-Za-z0-9().,\-\/\s]+?)\s+(\d{2,7}-\d{2}-\d)\s+((?:[<>]=?\s*)?\d+(?:\.\d+)?(?:\s*(?:-|–|—)\s*\d+(?:\.\d+)?)?)/g;
+
+		let m;
+		while ((m = regex.exec(section3)) !== null) {
+			chemicals.push({
+				name: m[1]
+					.replace(/^\s*\d+\s*/, '')
+					.replace(/\s+/g, ' ')
+					.trim(),
+				casNumber: m[2],
+				weightPercent: (m[3] || '').replace(/\s+/g, ' ').trim(),
+			});
+		}
+
+		if (chemicals.length > 0) {
+			sdsData.sdsComponents = chemicals;
+
+			const searchTokens = chemicalData.name
+				.toLowerCase()
+				.split(/\s+/)
+				.filter(Boolean);
+
+			//Find the correct casNumber for what we are searching 2 ways:
+			for (const chemical of chemicals) {
+				//1.) if we searched with a casNumber, see if we find it
+				if (chemicalData.casNumber) {
+					if (chemical.casNumber === chemicalData.casNumber) {
+						sdsData.sdsCASNumber = chemical.casNumber;
+						break;
+					}
+				}
+
+				//2.) convert the name into tokens and check for a match on the component name
+				const componentTokens = chemical.name
+					.toLowerCase()
+					.split(/\s+/)
+					.filter(Boolean);
+
+				const isMatch = searchTokens.every((token) =>
+					componentTokens.includes(token),
+				);
+
+				if (isMatch) {
+					sdsData.sdsCASNumber = chemical.casNumber;
+					break;
+				}
+			}
+
+			if (!sdsData.sdsCASNumber) {
+				sdsData.sdsCASNumber = chemicals[0].casNumber;
+				sdsData.errorCode.push(
+					'ERROR: found components in SDS, but none matched, returned first avaliable cas Number',
+				);
+			}
+
+			console.log('=======================================');
+			console.log(sdsData.sdsComponents);
+			console.log(sdsData.sdsCASNumber);
+			console.log('=======================================');
+		} else {
+			sdsData.sdsCASNumber = 'CAS Number not found in SDS';
+			sdsData.errorCode.push(
+				'Error: could not retrieve CAS number from SDS',
+			);
+		}
+
 		//Remove page headers - Fisher has page breaks with name/revision date headers, we want to filter out all of these to not get parsing issues.
 		const cleanedText = removeNameAndRevisionDate(
 			sdsData.sdsProductName,
 			sdsData.sdsRevisionDate,
 			text,
 		);
-
-		//grab CAS No
-		const casNumber = cleanedText.match(
-			/CAS[\s\-]*No\.?[:\s]*([\d\s\-]+)/i,
-		);
-		if (casNumber && casNumber[1]) {
-			sdsData.sdsCASNumber = casNumber[1].trim();
-		} else {
-			sdsData.sdsCASNumber = 'CAS Number not found in SDS';
-			sdsData.errorCode = sdsData.errorCode || [];
-			sdsData.errorCode.push(
-				'Error: could not retrieve CAS number from SDS',
-			);
-		}
 
 		//Grab Synonyms
 		const synonyms = cleanedText.match(
@@ -126,12 +187,8 @@ export function pdfParse(chemicalData, textPath) {
 		if (unfilteredHazards && unfilteredHazards[1]) {
 			let hazardBlock = unfilteredHazards[1];
 
-			console.log('HAZARD BLOCK UNFLITERED: ', hazardBlock);
-
 			const cleanedHazardBlock = cleanHazardBlock(hazardBlock);
 			const hazardArray = cleanedHazardBlock.split('\n');
-
-			console.log('HAZARD ARRAY: ', hazardArray);
 
 			const uniqueHazards = [];
 			const seen = new Set();

@@ -1,10 +1,11 @@
 //Third party imports
 import puppeteer from 'puppeteer';
 import fetch from 'node-fetch';
-import fs, { stat } from 'fs';
+import fs, { stat, readFile, readFileSync } from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
 import { resourceLimits } from 'worker_threads';
+import { fileURLToPath } from 'url';
 
 import * as pdfjsLibRaw from 'pdfjs-dist/legacy/build/pdf.mjs';
 const pdfjsLib = pdfjsLibRaw.default || pdfjsLibRaw; // harmless to keep
@@ -18,7 +19,7 @@ import { parsePubChemData } from '../casSearch/apiCaller/data_parser.js';
 import { scrapeFisherSDS } from '..//casSearch/sdsScraper/scrapeFisherSDS.js';
 import { sleep } from './sleep.js';
 import { pdfParse } from '../casSearch/sdsScraper/pdfparser.js';
-import { buildChemicalData } from './buildChemicalData.js';
+import { buildChemicalData, formatChemicalData } from './buildChemicalData.js';
 import { run } from '../../core/run.js';
 import {
 	cleanUpText,
@@ -43,6 +44,9 @@ export {
 	pdfjsLib,
 	text,
 	exec,
+	fileURLToPath,
+	readFile,
+	readFileSync,
 	//
 	fetchFromPubChem,
 	parsePubChemData,
@@ -50,6 +54,7 @@ export {
 	sleep,
 	pdfParse,
 	buildChemicalData,
+	formatChemicalData,
 	run,
 	cleanUpText,
 	splitBySections,

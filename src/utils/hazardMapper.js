@@ -1,7 +1,18 @@
-import { readFile, readFileSync } from 'fs';
+import { readFile, readFileSync, fs, path, fileURLToPath } from './imports.js';
 
-const hCodeText = readFileSync('./data/hCodeMap.json', 'utf-8');
-const nonHCodeText = readFileSync('./data/non_hCodeMap.json', 'utf-8');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const fromHere = (...parts) => path.resolve(__dirname, ...parts);
+
+const hCodeText = fs.readFileSync(
+	fromHere('../../data/hCodeMap.json'),
+	'utf-8',
+);
+const nonHCodeText = readFileSync(
+	fromHere('../../data/non_hCodeMap.json'),
+	'utf-8',
+);
 const hCodeMap = JSON.parse(hCodeText);
 const nonHCodeMap = JSON.parse(nonHCodeText);
 
@@ -192,13 +203,13 @@ const keywordToHCodeLookup = {
 };
 
 export function findHCodes(hazardArray) {
-	console.log('====================================');
-	console.log('INPUT HAZARDS: ', hazardArray);
-	console.log('====================================');
+	// console.log('====================================');
+	// console.log('INPUT HAZARDS: ', hazardArray);
+	// console.log('====================================');
 
 	//if no hazards exist, return instantly with 'none' values
 	if (hazardArray.length === 1 && hazardArray[0] === '') {
-		console.log('TRIGGERED INSTANT RETURN BECAUSE OF NO HAZARDS');
+		// console.log('TRIGGERED INSTANT RETURN BECAUSE OF NO HAZARDS');
 		return {
 			allHazardStatements: 'None Identified',
 			allPictograms: '',
@@ -216,7 +227,6 @@ export function findHCodes(hazardArray) {
 	for (const hazard of hazardArray) {
 		//convert sds statement into an array of words to check
 		const wordArray = normalizeHazStatment(hazard);
-		console.log('HAZARD STATEMENT: ', wordArray);
 
 		for (let [keyword, label] of Object.entries(keywordToHCodeLookup)) {
 			//ignores a weird parsing issue that sometimes returns "category" inside hazard statements --> just skips entry
@@ -227,10 +237,10 @@ export function findHCodes(hazardArray) {
 				lowerCaseHaz.includes('category') ||
 				lowerCaseHaz.includes('specific')
 			) {
-				console.log(
-					'hazard contains "category" or "specific organ" --> ignored: ',
-					hazard,
-				);
+				// console.log(
+				// 	'hazard contains "category" or "specific organ" --> ignored: ',
+				// 	hazard,
+				// );
 				break;
 			}
 
@@ -243,7 +253,7 @@ export function findHCodes(hazardArray) {
 					break;
 				}
 
-				console.log('running check 2 on: ', hazard);
+				// console.log('running check 2 on: ', hazard);
 				const fallbackLookup = fallBackMapper(wordArray, label);
 
 				if (checkPercentMatch(fallbackLookup) === true) {
@@ -251,7 +261,7 @@ export function findHCodes(hazardArray) {
 					break;
 				}
 
-				console.log('running check 3 on: ', hazard);
+				// console.log('running check 3 on: ', hazard);
 				const nonHCodeData = nonHCodeLookup(wordArray);
 
 				if (checkPercentMatch(nonHCodeData) === true) {
@@ -259,7 +269,7 @@ export function findHCodes(hazardArray) {
 					break;
 				} else {
 					//return whatever we input
-					console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
+					// console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
 					allResults.push({
 						bestMatch: hazard,
 						hCode: 'None',
@@ -271,7 +281,7 @@ export function findHCodes(hazardArray) {
 				}
 			} else {
 				//run check on ALL hcodes and non-hcodes
-				console.log('NO KEYWORD MATCH RUNNING BACKUP');
+				// console.log('NO KEYWORD MATCH RUNNING BACKUP');
 				const fallbackLookup = fallBackMapper(
 					wordArray,
 					(label = 'none'),
@@ -288,7 +298,7 @@ export function findHCodes(hazardArray) {
 					break;
 				} else {
 					//return whatever we input
-					console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
+					// console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
 					allResults.push({
 						bestMatch: hazard,
 						hCode: 'None',
@@ -331,13 +341,13 @@ export function findHCodes(hazardArray) {
 		allPictogramCodes = [' '];
 	}
 
-	console.log('===================');
-	console.log('hazards:', allHazardStatements);
-	console.log('pictograms:', allPictograms);
-	console.log('pictogram codes:', allPictogramCodes);
-	console.log('HCodes: ', allHCodes);
-	console.log(signalWord);
-	console.log('===================');
+	// console.log('===================');
+	// console.log('hazards:', allHazardStatements);
+	// console.log('pictograms:', allPictograms);
+	// console.log('pictogram codes:', allPictogramCodes);
+	// console.log('HCodes: ', allHCodes);
+	// console.log(signalWord);
+	// console.log('===================');
 
 	return {
 		allHazardStatements,
@@ -349,7 +359,7 @@ export function findHCodes(hazardArray) {
 
 //First check --> matched a keyword and so we check all the hcodes in that bucket for a match
 function hCodeLookup(wordArray, bucketLabel) {
-	console.log('CHECK 1 RUNNING ON: ', wordArray);
+	// console.log('CHECK 1 RUNNING ON: ', wordArray);
 	const bucket = hazardBuckets[bucketLabel];
 
 	let bestMatchScore = 0;
@@ -379,7 +389,7 @@ function hCodeLookup(wordArray, bucketLabel) {
 			//perfect match --> return immediately
 
 			bestMatch = currLookupStatement;
-			console.log('>>>perfect match found<<<');
+			// console.log('>>>perfect match found<<<');
 			percentMatch = 100;
 
 			return {
@@ -425,9 +435,7 @@ function normalizeHazStatment(statement) {
 }
 
 function fallBackMapper(statementArray, label, mode) {
-	console.log('RUNNING FALLBACK ON THIS STATEMENT: ', statementArray);
-
-	console.log('THIS IS THE LABEL WE ARE REMOVING: ', label);
+	// console.log('RUNNING FALLBACK ON THIS STATEMENT: ', statementArray);
 
 	//take out the hCodes we've already checked
 	let search;
@@ -448,7 +456,7 @@ function fallBackMapper(statementArray, label, mode) {
 	let signalWord = '';
 
 	for (const [bucket, keys] of Object.entries(search)) {
-		console.log('BUCKET:', bucket);
+		// console.log('BUCKET:', bucket);
 		for (let i = 0; i < keys.length; i++) {
 			hCode = keys[i];
 			const currLookupStatement = hCodeMap[hCode].statement;
@@ -468,7 +476,7 @@ function fallBackMapper(statementArray, label, mode) {
 				//perfect match --> return immediately
 
 				bestMatch = currLookupStatement;
-				console.log('>>>>>>SECOND PASS: PERF MATCH FOUND>>>>');
+				// console.log('>>>>>>SECOND PASS: PERF MATCH FOUND>>>>');
 				percentMatch = 100;
 
 				return {
@@ -486,11 +494,11 @@ function fallBackMapper(statementArray, label, mode) {
 				percentMatch = Math.round((bestMatchScore / totalWords) * 100);
 			}
 		}
-		console.log(
-			'SECOUND PASS DIDNT FIND PERF MATCH:',
-			bestMatch,
-			percentMatch,
-		);
+		// console.log(
+		// 	'SECOUND PASS DIDNT FIND PERF MATCH:',
+		// 	bestMatch,
+		// 	percentMatch,
+		// );
 	}
 	return { bestMatch, hCode, pictogram, pictogramCode, percentMatch };
 }
@@ -503,7 +511,7 @@ function nonHCodeLookup(wordArray) {
 	let percentMatch = 0;
 
 	for (const [statement, tokens] of Object.entries(nonHCodeMap)) {
-		console.log(statement, tokens);
+		// console.log(statement, tokens);
 		const totalWords = tokens.length;
 		let wordMatches = totalWords; //score starts full and subtracts for every mismatch
 		//for return formating
@@ -521,7 +529,7 @@ function nonHCodeLookup(wordArray) {
 
 			bestMatch = capitalizedStatement;
 
-			console.log('non-h-Code perfect match found');
+			// console.log('non-h-Code perfect match found');
 			percentMatch = 100;
 
 			return {
@@ -563,7 +571,7 @@ function checkPercentMatch(data) {
 }
 
 function determineSignalWord(allResults) {
-	console.log('DETERMINING SIGNAL WORD NOW:');
+	// console.log('DETERMINING SIGNAL WORD NOW:');
 
 	//initialize as "none", if we don't match any signal words we return it as 'none'
 	let result = 'None';

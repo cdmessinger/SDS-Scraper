@@ -6,6 +6,10 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	const cutoffDate = new Date('2020-01-01');
 
 	//check CAS Numbers
+	console.log('sdsDATA', sdsData);
+	console.log('sds data cas -->', sdsData.sdsCASNumber);
+	console.log('chemical data cas number -->', chemicalData.casNumber);
+	console.log('pubChemCasNumbers ==>', chemicalData.pubChemCASNumbers);
 	if (sdsData.sdsCASNumber !== chemicalData.casNumber) {
 		console.log('CAS does not match searchQuery, checking PubChem numbers');
 
@@ -215,9 +219,9 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		confidenceScore = 0;
 	}
 
-	sdsData.sdsStatusCode = statusCode;
-	sdsData.sdsConfidenceScore = confidenceScore;
-	sdsData.sdsConfidenceInfo = confidenceScoreInfo;
+	sdsData.statusCode = statusCode;
+	sdsData.confidenceScore = confidenceScore;
+	sdsData.confidenceInfo = confidenceScoreInfo;
 
 	return sdsData;
 }

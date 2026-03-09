@@ -1,10 +1,17 @@
 const keyMap = {
-	// Imported Values
+	// input values
 	name: { key: 'name', default: 'Missing' },
 	casNumber: { key: 'casNumber', default: 'Missing' },
 
+	// Validation Values
+	confidenceScore: { key: 'confidenceScore', default: 'Not Found' },
+	confidenceInfo: { key: 'confidenceInfo', default: [] },
+	statusCode: { key: 'statusCode', default: 'Not Found' },
+	linkToSDS: { key: 'sdsLink', default: 'Not Found' },
+	errorStatements: { key: 'errorStatements', default: [] },
+
 	// PubChem API Values 1
-	pubChemCidNumber: { key: 'cid', default: 'Not Found' },
+	pubChemCidNumber: { key: 'cidNumber', default: 'Not Found' },
 	pubChemProductName: { key: 'pubChemProductName', default: 'Not Found' },
 	pubChemSynonyms: { key: 'pubChemSynonyms', default: [] },
 
@@ -27,22 +34,16 @@ const keyMap = {
 	sdsRevisionDate: { key: 'sdsRevisionDate', default: 'Not Found' },
 	sdsProductName: { key: 'sdsProductName', default: 'Not Found' },
 	sdsCASNumber: { key: 'sdsCASNumber', default: 'Not Found' },
+	sdsComponents: { key: 'sdsComponents', default: [] },
 	sdsSynonyms: { key: 'sdsSynonyms', default: [] },
 	sdsSignalWord: { key: 'sdsSignalWord', default: 'Not Found' },
 	sdsHazardStatements: { key: 'sdsHazardStatements', default: [] },
-	classification: { key: 'classification', default: 'Not Found' },
+	sdsClassification: { key: 'classification', default: 'Not Found' },
 	sdsMolecularFormula: { key: 'sdsMolecularFormula', default: 'Not Found' },
 	sdsMolecularWeight: { key: 'sdsMolecularWeight', default: 'Not Found' },
 	sdsStorageNotes: { key: 'sdsStorageNotes', default: 'Not Found' },
 	sdsPictograms: { key: 'sdsPictograms', default: 'Not Found' },
 	sdsPictogramCodes: { key: 'sdsPictogramCodes', default: 'Not Found' },
-
-	// Validation Values
-	sdsStatusCode: { key: 'sdsStatusCode', default: 'Not Found' },
-	sdsConfidenceScore: { key: 'sdsConfidenceScore', default: 'Not Found' },
-	sdsConfidenceInfo: { key: 'sdsConfidenceInfo', default: [] },
-	sdsLink: { key: 'sdsLink', default: 'Not Found' },
-	errorStatements: { key: 'errorStatements', default: [] },
 };
 
 export function buildChemicalData(chemicalData, sourceData) {
@@ -66,4 +67,28 @@ export function buildChemicalData(chemicalData, sourceData) {
 		}
 	}
 	return chemicalData;
+}
+
+export function formatChemicalData(chemicalData) {
+	const formatted = {};
+	const pubChemData = {};
+	const sdsData = {};
+	const confidenceScoring = {};
+
+	for (const [key, value] of Object.entries(chemicalData)) {
+		if (key.startsWith('pubChem')) {
+			pubChemData[key] = value;
+		} else if (key.startsWith('sds')) {
+			sdsData[key] = value;
+		} else {
+			formatted[key] = value;
+		}
+	}
+
+	if (Object.keys(pubChemData).length)
+		formatted.pubChemData = { data: pubChemData };
+
+	if (Object.keys(sdsData).length) formatted.sdsData = { data: sdsData };
+
+	return formatted;
 }

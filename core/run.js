@@ -16,7 +16,6 @@ export async function run(chemicalList) {
 
 	const allRecords = [];
 	const errorStatements = [];
-	let index = 1;
 
 	//Data summary information
 	const dataSummary = {
@@ -37,17 +36,23 @@ export async function run(chemicalList) {
 	//=============================================================================
 	//start searching chemicals (starting only with cas numbers, can add bio later)
 	//=============================================================================
+
 	for (let i = 0; i < chemicalList.length; i++) {
+		// try {
 		//initialize our variables
 		const name = chemicalList[i].name;
 		const casNumber = chemicalList[i].casNumber;
-
 		const errorStatements = [];
+
 		//===========================================================================
 		//TO DO: ID if its chem or bio chemical (cas vs catalog, then pick a pathway)
 		//===========================================================================
 
-		//===========CHEMISTRY PATHWAY==============
+		// if (name && !casNumber) {
+		// 	//if name is present and no casNumber --> try and get a casNumber
+		// }
+
+		//===========CAS PATHWAY==============
 		const chemicalData = await casSearch(
 			chemicalList[i],
 			browser,
@@ -61,12 +66,13 @@ export async function run(chemicalList) {
 			dataSummary.errors += 1;
 		}
 		//confidence scoring
-		if (chemicalData.sdsConfidenceScore >= 70) {
+		if (chemicalData.confidenceScore >= 70) {
 			dataSummary.passedSDSCount += 1;
-		} else if (chemicalData.sdsConfidenceScore < 40) {
+		} else if (chemicalData.confidenceScore < 40) {
 			dataSummary.sdsFailed.name = {
 				name: name,
 				casNumber: casNumber,
+				confidenceScore: chemicalData.confidenceScore,
 				index: i,
 			};
 
@@ -75,6 +81,7 @@ export async function run(chemicalList) {
 			dataSummary.sdsToReview.name = {
 				name: name,
 				casNumber: casNumber,
+				confidenceScore: chemicalData.confidenceScore,
 				index: i,
 			};
 			dataSummary.reviewSDSCount += 1;
@@ -90,19 +97,21 @@ export async function run(chemicalList) {
 		console.log('==============================');
 
 		//sleep to avoid IP bans
-		if (index !== chemicalList.length) {
+		if (i + 1 !== chemicalList.length) {
 			await sleep();
 		}
 		// } catch (err) {
 		// 	console.error(
-		// 		`Unexpected error processing ${casNumber}: ${err.message}`,
+		// 		`Unexpected error processing ${chemicalList[i].name}, ${chemicalList[i].casNumber}: ${err.message}`,
 		// 	);
 		// 	errorStatements.push(
-		// 		`Unexpected error processing chemical ${index}, ${casNumber}: ${err.message}`,
+		// 		`Unexpected error processing chemical ${i},${chemicalList[i].name}, ${chemicalList[i].casNumber}: ${err.message}`,
 		// 	);
+		// }
 	}
 
 	await closeBrowser(browser);
 
+	console.log(allRecords);
 	return { allRecords, dataSummary };
 }

@@ -40,7 +40,7 @@ export async function fetchFromPubChem(casNumber) {
 		console.log('API DATA:', rawData);
 
 		return {
-			cid: cidNumber,
+			pubChemCidNumber: cidNumber,
 			pubChemProductName: chemicalName,
 			pubChemSynonyms: topSynonyms,
 			rawData,
