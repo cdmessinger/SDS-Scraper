@@ -62,7 +62,6 @@ export async function chemicalLookup(chemicalList) {
 			);
 
 			//update total validation numbers in runtime
-			console.log('run function', chemicalData.errorStatements);
 			if (chemicalData.errorStatements.length !== 0) {
 				//errors
 				dataSummary.errorsEncountered += 1;
@@ -70,7 +69,18 @@ export async function chemicalLookup(chemicalList) {
 			//confidence scoring
 			if (chemicalData.confidenceScore >= 70) {
 				dataSummary.passedSDSCount += 1;
-			} else if (chemicalData.confidenceScore < 40) {
+			} else if (
+				chemicalData.confidenceScore < 70 ||
+				chemicalData.confidenceScore > 40
+			) {
+				dataSummary.sdsToReview.name = {
+					name: name,
+					casNumber: casNumber,
+					confidenceScore: chemicalData.confidenceScore,
+					index: i,
+				};
+				dataSummary.reviewSDSCount += 1;
+			} else {
 				dataSummary.sdsFailed.name = {
 					name: name,
 					casNumber: casNumber,
@@ -79,14 +89,6 @@ export async function chemicalLookup(chemicalList) {
 				};
 
 				dataSummary.failedSDSCount += 1;
-			} else {
-				dataSummary.sdsToReview.name = {
-					name: name,
-					casNumber: casNumber,
-					confidenceScore: chemicalData.confidenceScore,
-					index: i,
-				};
-				dataSummary.reviewSDSCount += 1;
 			}
 
 			//add data to our record
