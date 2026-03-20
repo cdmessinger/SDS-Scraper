@@ -13,7 +13,7 @@ export async function openBrowser() {
 	const cookieString = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
 
 	console.log('==============================');
-	console.log('Browser initialized');
+	console.log('		Browser initialized');
 	console.log('==============================');
 
 	return { browser, page, cookieString };
@@ -22,6 +22,6 @@ export async function openBrowser() {
 export async function closeBrowser(browser) {
 	await browser.close();
 	console.log('==============================');
-	console.log('Browser Closed');
+	console.log('		Browser Closed');
 	console.log('==============================');
 }

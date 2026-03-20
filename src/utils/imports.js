@@ -20,7 +20,7 @@ import { scrapeFisherSDS } from '..//casSearch/sdsScraper/scrapeFisherSDS.js';
 import { sleep } from './sleep.js';
 import { pdfParse } from '../casSearch/sdsScraper/pdfparser.js';
 import { buildChemicalData, formatChemicalData } from './buildChemicalData.js';
-import { run } from '../../core/run.js';
+import { chemicalLookup } from '../../core/run.js';
 import {
 	cleanUpText,
 	splitBySections,
@@ -55,7 +55,7 @@ export {
 	pdfParse,
 	buildChemicalData,
 	formatChemicalData,
-	run,
+	chemicalLookup,
 	cleanUpText,
 	splitBySections,
 	removeNameAndRevisionDate,

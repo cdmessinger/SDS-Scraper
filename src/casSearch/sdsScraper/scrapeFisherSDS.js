@@ -18,76 +18,39 @@ const _dirname = path.dirname(_filename);
 const fromHere = (...p) => path.resolve(_dirname, ...p);
 
 export async function scrapeFisherSDS(chemicalData, page, cookieString) {
+	const name = chemicalData.name;
 	const casNumber = chemicalData.casNumber;
-	console.log('CAS NUMBER ====>', casNumber);
+	const linkSet = new Set();
 
-	//search fisher website for sds sheets
-	const searchUrl = `https://www.fishersci.com/us/en/catalog/search/sds?selectLang=EN&store=&msdsKeyword=${encodeURIComponent(
-		casNumber,
-	)}`;
-	console.log('Searching:', searchUrl);
-
-	await page.goto(searchUrl, {
-		waitUntil: 'domcontentloaded',
-		timeout: 30000,
-	});
-
-	//grab sds links from fisher
-	const sdsLinks = await page.evaluate(() => {
-		return Array.from(document.querySelectorAll('a'))
-			.map((a) => a.href)
-			.filter((href) => href && href.toLowerCase().includes('partnumber'))
-			.slice(1, 2); //first 5 links on the page
-	});
-
-	console.log('SDS LINKS LENGTH', sdsLinks.length);
-	if (!sdsLinks.length) {
-		console.log('No SDS links found');
-		return;
+	//search name
+	const nameSearchLinks = await searchFisher(name, page, cookieString);
+	for (const link of nameSearchLinks) {
+		linkSet.add(link);
 	}
 
-	//search, parse, and validate our sds links
-	let bestSDS = {};
-	for (const link of sdsLinks) {
-		console.log(link);
-
-		let textPath = await pdfExtract(link, cookieString);
-		let sdsData = pdfParse(chemicalData, textPath);
-
-		//compare data and get a confidence score
-		sdsData = generateConfidenceScore(chemicalData, sdsData);
-
-		//if confidence score is higher than previous score, update it
-		if (
-			!bestSDS.confidenceScore ||
-			(sdsData.confidenceScore &&
-				sdsData.confidenceScore > bestSDS.confidenceScore)
-		) {
-			console.log('New Best SDS found');
-			bestSDS = sdsData;
-			bestSDS.sdsLink = link;
-		}
-
-		//if confidence score is over 70, it passes, else we check the next sds
-		if (bestSDS.confidenceScore >= 70) {
-			console.log('SDS PASSES VALIDATION');
-			return bestSDS;
-		} else {
-			console.log('==============================');
-			console.log('Checking next SDS for better confidence score');
-			console.log('==============================');
-
-			//sleep to avoid IP bans/rate limiting
-			await sleep();
-		}
+	// search via CAS number
+	const casSearchLinks = await searchFisher(casNumber, page, cookieString);
+	for (const link of casSearchLinks) {
+		linkSet.add(link);
 	}
-	console.warn('No SDS passes validation - returning best avaliable');
-	return bestSDS;
+
+	const allLinks = [...linkSet];
+
+	if (allLinks.length) {
+		//search for an SDS sheet via cas number
+		const bestSDS = await findBestSDS(
+			allLinks,
+			chemicalData,
+			page,
+			cookieString,
+		);
+		return bestSDS;
+	}
 }
 
 async function pdfExtract(currLink, cookieString) {
 	try {
-		console.log(`Trying to get a pdf for ${currLink}`);
+		console.log(`Trying to get a pdf for current SDS:`);
 
 		const headers = {
 			'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
@@ -109,12 +72,10 @@ async function pdfExtract(currLink, cookieString) {
 		const buffer = await res.buffer();
 
 		fs.writeFileSync(pdfPath, buffer);
-		console.log(`PDF saved to ${pdfPath}`);
 
 		console.log('Parsing SDS PDF...');
 		const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) })
 			.promise;
-		console.log(`Pdf loaded with ${pdf.numPages} pages`);
 
 		let rawText = '';
 		for (let i = 1; i <= pdf.numPages; i++) {
@@ -132,5 +93,75 @@ async function pdfExtract(currLink, cookieString) {
 		return textPath;
 	} catch (err) {
 		console.error('Error:', err.message);
+		return;
 	}
+}
+
+async function searchFisher(searchTerm, page, cookieString) {
+	const searchUrl = `https://www.fishersci.com/us/en/catalog/search/sds?selectLang=EN&store=&msdsKeyword=${encodeURIComponent(
+		searchTerm,
+	)}`;
+	console.log('Searching:', searchUrl);
+
+	await page.goto(searchUrl, {
+		waitUntil: 'domcontentloaded',
+		timeout: 30000,
+	});
+
+	//grab sds links from fisher
+	const sdsLinks = await page.evaluate(() => {
+		return Array.from(document.querySelectorAll('a'))
+			.map((a) => a.href)
+			.filter((href) => href && href.toLowerCase().includes('partnumber'))
+			.slice(0, 3); //first 3 links on the page for a max total of 6
+	});
+
+	if (!sdsLinks.length) {
+		console.log('No SDS links found');
+		return;
+	}
+
+	return sdsLinks;
+}
+
+async function findBestSDS(sdsLinks, chemicalData, page, cookieString) {
+	console.log('RUNNING BEST SDS SCRIPT');
+	console.log(sdsLinks);
+	//search, parse, and validate our sds links
+	let bestSDS = {};
+	for (const link of sdsLinks) {
+		let textPath = await pdfExtract(link, cookieString);
+
+		if (textPath) {
+			let sdsData = pdfParse(chemicalData, textPath);
+
+			//compare data and get a confidence score
+			sdsData = generateConfidenceScore(chemicalData, sdsData);
+
+			//if confidence score is higher than previous score, update it
+			if (
+				!bestSDS.confidenceScore ||
+				(sdsData.confidenceScore &&
+					sdsData.confidenceScore > bestSDS.confidenceScore)
+			) {
+				console.log('New Best SDS found');
+				bestSDS = sdsData;
+				bestSDS.sdsLink = link;
+			}
+
+			//if confidence score is over 70, it passes, else we check the next sds
+			if (bestSDS.confidenceScore >= 70) {
+				console.log('SDS sheet passes validation --> returning');
+				return bestSDS;
+			} else {
+				console.log('==============================');
+				console.log('Checking next SDS for better confidence score');
+				console.log('==============================');
+
+				//sleep to avoid IP bans/rate limiting
+				await sleep();
+			}
+		}
+	}
+	return bestSDS;
 }

@@ -7,13 +7,13 @@ import {
 } from '../utils/imports.js';
 
 export async function casSearch(item, browser, page, cookieString) {
-	let chemicalData = {};
+	let chemicalData = buildChemicalData({}, item);
 
-	const name = item.name;
-	const casNumber = item.casNumber;
+	// const name = item.name;
+	// const casNumber = item.casNumber;
 
-	chemicalData.name = name;
-	chemicalData.casNumber = casNumber;
+	const name = chemicalData.name;
+	const casNumber = chemicalData.casNumber;
 
 	const errorStatements = [];
 
@@ -22,11 +22,15 @@ export async function casSearch(item, browser, page, cookieString) {
 	const apiRawData = await fetchFromPubChem(casNumber); //grab raw data, format/search after
 	if (!apiRawData) {
 		console.warn(
-			`Pubchem Error: ${casNumber} — no data returned from API.`,
+			`Pubchem Error: ${casNumber} — no data returned from API - Unable to validate an SDS, skipping entry`,
 		);
 		errorStatements.push(
-			`Pubchem Error: ${casNumber} — no data returned from API.`,
-		); //skip pubchem step, continue looking for an SDS
+			`Pubchem Error: ${casNumber} — no data returned from API - Unable to validate an SDS, skipping entry`,
+		);
+		chemicalData = formatChemicalData(chemicalData);
+		console.log(errorStatements);
+		chemicalData.errorStatements = errorStatements;
+		return chemicalData;
 	} else {
 		console.log('Data retrieved from PubChem API');
 
@@ -50,10 +54,7 @@ export async function casSearch(item, browser, page, cookieString) {
 			chemicalData = buildChemicalData(chemicalData, parsedData);
 
 			//add any errors we encountered
-			console.log(
-				'PARSEDDATA ERRORS: ',
-				parsedData?.errorStatements?.length,
-			);
+
 			if (parsedData?.errorStatements?.length) {
 				for (const error of parsedData.errorStatements) {
 					errorStatements.push(error);
@@ -66,13 +67,13 @@ export async function casSearch(item, browser, page, cookieString) {
 	//====================
 
 	console.log('Attempting to find an SDS sheet');
+
 	const sdsData = await scrapeFisherSDS(chemicalData, page, cookieString);
 
 	//add our SDS data to our return object
 	chemicalData = buildChemicalData(chemicalData, sdsData);
 
 	//add any errors
-	console.log('SDS ERRORS: ', sdsData?.errorCode?.length);
 	if (sdsData?.errorCode?.length) {
 		for (const error of sdsData.errorCode) {
 			errorStatements.push(error);
@@ -81,6 +82,7 @@ export async function casSearch(item, browser, page, cookieString) {
 
 	//format our data block for return
 	chemicalData = formatChemicalData(chemicalData);
+	chemicalData.errorStatements = errorStatements;
 
 	return chemicalData;
 }

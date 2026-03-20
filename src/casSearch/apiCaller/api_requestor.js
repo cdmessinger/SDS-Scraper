@@ -37,8 +37,6 @@ export async function fetchFromPubChem(casNumber) {
 		}
 		const rawData = await dataResponse.json();
 
-		console.log('API DATA:', rawData);
-
 		return {
 			pubChemCidNumber: cidNumber,
 			pubChemProductName: chemicalName,

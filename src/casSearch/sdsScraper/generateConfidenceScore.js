@@ -6,12 +6,15 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	const cutoffDate = new Date('2020-01-01');
 
 	//check CAS Numbers
-	console.log('sdsDATA', sdsData);
-	console.log('sds data cas -->', sdsData.sdsCASNumber);
-	console.log('chemical data cas number -->', chemicalData.casNumber);
-	console.log('pubChemCasNumbers ==>', chemicalData.pubChemCASNumbers);
+
+	console.log('===================================================');
+	console.log('Generating a Confidence Score for SDS Sheet');
+	console.log('--------------------------------------------');
+
 	if (sdsData.sdsCASNumber !== chemicalData.casNumber) {
-		console.log('CAS does not match searchQuery, checking PubChem numbers');
+		console.log(
+			'⚠️ CAS does not match searchQuery, checking PubChem numbers',
+		);
 
 		const matchInPubChem = chemicalData.pubChemCASNumbers.includes(
 			sdsData.sdsCASNumber,
@@ -20,15 +23,14 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		if (matchInPubChem) {
 			confidenceScore -= 20;
 			console.log(
-				`SDS CAS (${sdsData.sdsCASNumber}) matches a PubChem CAS number (${chemicalData.pubChemCASNumbers}) but not searchQuery(${chemicalData.casNumber}), -20`,
-				confidenceScore,
+				`⚠️ SDS CAS (${sdsData.sdsCASNumber}) matches a PubChem CAS number (${chemicalData.pubChemCASNumbers}) but not searchQuery(${chemicalData.casNumber}), -20`,
 			);
 			confidenceScoreInfo.push(
-				`SDS CAS (${sdsData.sdsCASNumber}) matches a PubChem CAS number (${chemicalData.pubChemCASNumbers}) but not searchQuery(${chemicalData.casNumber}), -20`,
+				`⚠️ SDS CAS (${sdsData.sdsCASNumber}) matches a PubChem CAS number (${chemicalData.pubChemCASNumbers}) but not searchQuery(${chemicalData.casNumber}), -20`,
 			);
 			confidenceScoreInfo.push({
 				message:
-					'SDS CAS number matches a pubchem CAS number but not searched CAS',
+					'⚠️ SDS CAS number matches a pubchem CAS number but not searched CAS',
 				sdsValue: sdsData.sdsCASNumber,
 				pubChemValue: chemicalData.casNumber,
 				penalty: '-20',
@@ -36,17 +38,18 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		} else {
 			confidenceScore -= 40;
 			console.log(
-				`SDS CAS (${sdsData.sdsCASNumber}) does not match PubChem CAS numbers (${chemicalData.pubChemCASNumbers}) or searchQuery (${chemicalData.casNumber}), -40`,
-				confidenceScore,
+				`❌ SDS CAS (${sdsData.sdsCASNumber}) does not match PubChem CAS numbers (${chemicalData.pubChemCASNumbers}) or searchQuery (${chemicalData.casNumber}), -40`,
 			);
 			confidenceScoreInfo.push({
 				message:
-					'SDS CAS number does not match seached CAS OR a PubChem CAS number',
+					'❌ SDS CAS number does not match seached CAS OR a PubChem CAS number',
 				sdsValue: sdsData.sdsCASNumber,
 				pubChemValue: chemicalData.pubChemCASNumbers,
 				penalty: '-40',
 			});
 		}
+	} else {
+		console.log('✅ CAS Number matches Pubchem exactly.');
 	}
 
 	//check Name (filtered)
@@ -60,7 +63,7 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	if (!normalizedSDSName || !normalizedPubChemName) {
 		confidenceScore -= 5;
 		confidenceScoreInfo.push({
-			message: 'Missing chemical name from SDS or Pubchem',
+			message: '⚠️ Missing chemical name from SDS or Pubchem',
 			sdsValue: normalizedSDSName,
 			pubChemValue: normalizedPubChemName,
 			penalty: '-5',
@@ -70,17 +73,15 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		normalizedPubChemName.includes(normalizedSDSName)
 	) {
 		console.log(
-			`Chemical names (normalized) loosely match, -0, SDS: ${normalizedSDSName}, PubChem: ${normalizedPubChemName}`,
-			`Confidence Score: ${confidenceScore}`,
+			`✅ Chemical names (normalized) loosely match, -0, SDS: ${normalizedSDSName}, PubChem: ${normalizedPubChemName}`,
 		);
 	} else {
 		confidenceScore -= 5;
 		console.log(
-			`Chemical names (normalized) do not match, -0, SDS: ${normalizedSDSName}, PubChem: ${normalizedPubChemName}, -5`,
-			`Confidence Score: ${confidenceScore}`,
+			`❌ Chemical names (normalized) do not match, -0, SDS: ${normalizedSDSName}, PubChem: ${normalizedPubChemName}, -5`,
 		);
 		confidenceScoreInfo.push({
-			message: 'Chemical Names (normalized) do not match',
+			message: '❌ Chemical Names (normalized) do not match',
 			sdsValue: normalizedSDSName,
 			pubChemValue: normalizedPubChemName,
 			penalty: '-5',
@@ -93,17 +94,15 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		sdsData.sdsSignalWord.toLowerCase().trim()
 	) {
 		console.log(
-			`Signal words match, SDS: ${sdsData.sdsSignalWord}, PubChem: ${chemicalData.pubChemSignalWord} -0`,
-			`Confidence Score: ${confidenceScore}`,
+			`✅ Signal words match, SDS: ${sdsData.sdsSignalWord}, PubChem: ${chemicalData.pubChemSignalWord} -0`,
 		);
 	} else {
 		confidenceScore -= 5;
 		console.log(
-			`Signal words do not match, SDS: ${sdsData.sdsSignalWord}, PubChem: ${chemicalData.pubChemSignalWord} -5`,
-			`Confidence Score: ${confidenceScore}`,
+			`❌ Signal words do not match, SDS: ${sdsData.sdsSignalWord}, PubChem: ${chemicalData.pubChemSignalWord} -5`,
 		);
 		confidenceScoreInfo.push({
-			message: 'Signal words do not match',
+			message: '❌ Signal words do not match',
 			sdsValue: sdsData.sdsSignalWord,
 			pubChemValue: chemicalData.pubChemSignalWord,
 			penalty: '-5',
@@ -118,19 +117,31 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 		chemicalData.pubChemMolecularFormula,
 	);
 
-	if (normalizedSDSFormula === normalizedPubChemFormula) {
+	if (
+		normalizedSDSFormula === 'MOLECULARFORMULANOTFOUND' ||
+		normalizedPubChemFormula === 'MOLECULARFORMULANOTFOUND'
+	) {
+		confidenceScore -= 10;
 		console.log(
-			`SDS Formula (normalized: ${normalizedSDSFormula}) matches Pubchem Formula (normalized: ${normalizedPubChemFormula}), -0`,
-			`Confidence Score: ${confidenceScore}`,
+			`❌ Could not retrieve a formula from SDS and/or Pubchem: SDS Formula: ${normalizedSDSFormula} Pubchem Formula: ${normalizedPubChemFormula}, -10`,
+		);
+		confidenceScoreInfo.push({
+			message: `❌ Could not retrieve a formula from SDS and/or Pubchem: SDS Formula (normalized: ${normalizedSDSFormula}) Pubchem Formula (normalized: ${normalizedPubChemFormula})`,
+			sdsValue: normalizedSDSFormula,
+			pubChemValue: normalizedPubChemFormula,
+			penalty: '-10',
+		});
+	} else if (normalizedSDSFormula === normalizedPubChemFormula) {
+		console.log(
+			`✅ SDS Formula (normalized: ${normalizedSDSFormula}) matches Pubchem Formula (normalized: ${normalizedPubChemFormula})`,
 		);
 	} else {
 		confidenceScore -= 10;
 		console.log(
-			`SDS Formula (normalized: ${normalizedSDSFormula}) DOES NOT match Pubchem Formula (normalized: ${normalizedPubChemFormula}), -10`,
-			`Confidence Score: ${confidenceScore}`,
+			`❌ SDS Formula (normalized: ${normalizedSDSFormula}) DOES NOT match Pubchem Formula (normalized: ${normalizedPubChemFormula}), -10`,
 		);
 		confidenceScoreInfo.push({
-			message: 'Molecular Formulas (normalized) do not match',
+			message: '❌ Molecular Formulas (normalized) do not match',
 			sdsValue: normalizedSDSFormula,
 			pubChemValue: normalizedPubChemFormula,
 			penalty: '-10',
@@ -143,25 +154,23 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 
 	if (isNaN(sdsMW)) {
 		confidenceScore -= 20;
-		confidenceScoreInfo.push('No molecular weight found in SDS (-20)');
-		console.log(
-			'No molecular weight found in SDS (-20)',
-			`Confidence Score: ${confidenceScore}`,
-		);
+		confidenceScoreInfo.push({
+			message: '❌ No molecular weight found in SDS (-20)',
+			sdsValue: sdsMW,
+			pubChemValue: pubchemMW,
+			penalty: '-20',
+		});
+		console.log('❌ No molecular weight found in SDS (-20)');
 	} else if (!isNaN(pubchemMW)) {
 		if (sdsMW >= pubchemMW - 1 && sdsMW <= pubchemMW + 1) {
 			console.log(
-				`Molecular weight within +/- 1 g/mol, SDS: ${sdsMW}, PubChem: ${pubchemMW}`,
-				`Confidence Score: ${confidenceScore}`,
+				`✅ Molecular weight within +/- 1 g/mol, SDS: ${sdsMW}, PubChem: ${pubchemMW}`,
 			);
 		} else {
 			confidenceScore -= 20;
-			console.log(
-				`Molecular weight NOT within +/- 1 g/mol`,
-				`Confidence Score: ${confidenceScore}`,
-			);
+			console.log(`❌ Molecular weight NOT within +/- 1 g/mol`);
 			confidenceScoreInfo.push({
-				message: 'Molecular Weight NOT within +/- 1 g/mol',
+				message: '❌ Molecular Weight NOT within +/- 1 g/mol',
 				sdsValue: sdsMW,
 				pubChemValue: pubchemMW,
 				penalty: '-20',
@@ -173,32 +182,30 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 
 	if (sdsNormalizedDate && sdsNormalizedDate > cutoffDate) {
 		console.log(
-			`SDS revision date (${
+			`✅ SDS revision date (${
 				sdsNormalizedDate.toISOString().split('T')[0]
 			}) is after cutoff: (${
 				cutoffDate.toISOString().split('T')[0]
 			}), -0`,
-			`Confidence Score: ${confidenceScore}`,
 		);
 	} else {
 		confidenceScore -= 40;
 		console.log(
-			`SDS revision date (${
+			`❌ SDS revision date (${
 				sdsNormalizedDate.toISOString().split('T')[0]
 			}) is BEFORE cutoff: (${
 				cutoffDate.toISOString().split('T')[0]
 			}), -40`,
-			`Confidence Score: ${confidenceScore}`,
 		);
 		confidenceScoreInfo.push(
-			`SDS revision date (${
+			`❌ SDS revision date (${
 				sdsNormalizedDate.toISOString().split('T')[0]
 			}) is BEFORE cutoff: (${
 				cutoffDate.toISOString().split('T')[0]
 			}), -40`,
 		);
 		confidenceScoreInfo.push({
-			message: 'SDS Revision Date is before Cutoff Date',
+			message: '❌ SDS Revision Date is before Cutoff Date',
 			sdsValue: sdsNormalizedDate.toISOString().split('T')[0],
 			pubChemValue: cutoffDate.toISOString().split('T')[0],
 			penalty: '-40',
@@ -222,6 +229,10 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	sdsData.statusCode = statusCode;
 	sdsData.confidenceScore = confidenceScore;
 	sdsData.confidenceInfo = confidenceScoreInfo;
+
+	console.log('Confidence Score generated:', confidenceScore);
+	console.log('Confidence in SDS:', statusCode);
+	console.log('===================================================');
 
 	return sdsData;
 }

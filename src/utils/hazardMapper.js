@@ -203,13 +203,8 @@ const keywordToHCodeLookup = {
 };
 
 export function findHCodes(hazardArray) {
-	// console.log('====================================');
-	// console.log('INPUT HAZARDS: ', hazardArray);
-	// console.log('====================================');
-
 	//if no hazards exist, return instantly with 'none' values
 	if (hazardArray.length === 1 && hazardArray[0] === '') {
-		// console.log('TRIGGERED INSTANT RETURN BECAUSE OF NO HAZARDS');
 		return {
 			allHazardStatements: 'None Identified',
 			allPictograms: '',

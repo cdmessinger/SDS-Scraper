@@ -66,8 +66,9 @@ export function buildChemicalData(chemicalData, sourceData) {
 			chemicalData[targetKey] = defVal;
 		}
 	}
+
 	return chemicalData;
-}
+}	
 
 export function formatChemicalData(chemicalData) {
 	const formatted = {};

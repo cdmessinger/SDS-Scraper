@@ -1,10 +1,12 @@
-import { run } from './src/utils/imports.js';
+import { chemicalLookup } from './src/utils/imports.js';
 
 const chemicalList = [
 	{
-		name: 'sodium hydroxide',
-		casNumber: '1310-73-2',
+		name: 'nitric acid',
+		casNumber: '7697-37-2',
 	},
 ];
 
-run(chemicalList);
+const result = await chemicalLookup(chemicalList);
+
+console.log(result.allRecords[0]);
