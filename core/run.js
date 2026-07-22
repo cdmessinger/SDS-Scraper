@@ -8,6 +8,7 @@ import {
 	parsePubChemData,
 	fetchFromPubChem,
 	buildChemicalData,
+	formatChemicalData,
 	casSearch,
 } from '../src/utils/imports.js';
 
@@ -32,34 +33,49 @@ export async function chemicalLookup(chemicalList) {
 	//=============================================================================
 	// start the websession in puppeteer
 	//=============================================================================
-	const { browser, page, cookieString } = await openBrowser();
+	let { browser, page, cookieString } = await openBrowser();
 
 	//=============================================================================
 	//start searching chemicals (starting only with cas numbers, can add bio later)
 	//=============================================================================
 
 	for (let i = 0; i < chemicalList.length; i++) {
+		//initialize our variables
+		const name = chemicalList[i].name;
+		const casNumber = chemicalList[i].casNumber;
+		const errorStatements = [];
+
 		try {
-			//initialize our variables
-			const name = chemicalList[i].name;
-
-			const casNumber = chemicalList[i].casNumber;
-
 			//===========================================================================
 			//TO DO: ID if its chem or bio chemical (cas vs catalog, then pick a pathway)
 			//===========================================================================
+
+			//refresh puppeteer page every 75 chemicals
+			if (i !== 0 && i % 75 === 0) {
+				await page.close();
+				page = await browser.newPage();
+			}
 
 			// if (name && !casNumber) {
 			// 	//if name is present and no casNumber --> try and get a casNumber
 			// }
 
 			//===========CAS PATHWAY==============
-			const chemicalData = await casSearch(
+			const { chemicalData, errors } = await casSearch(
 				chemicalList[i],
 				browser,
 				page,
 				cookieString,
 			);
+
+			//add any errors we encountered
+
+			if (errors?.length) {
+				for (const error of errors) {
+					errorStatements.push(error);
+				}
+			}
+			chemicalData.errorStatements = errorStatements;
 
 			//update total validation numbers in runtime
 			if (chemicalData.errorStatements.length !== 0) {
@@ -70,10 +86,10 @@ export async function chemicalLookup(chemicalList) {
 			if (chemicalData.confidenceScore >= 70) {
 				dataSummary.passedSDSCount += 1;
 			} else if (
-				chemicalData.confidenceScore < 70 ||
+				chemicalData.confidenceScore < 70 &&
 				chemicalData.confidenceScore > 40
 			) {
-				dataSummary.sdsToReview.name = {
+				dataSummary.sdsToReview[name] = {
 					name: name,
 					casNumber: casNumber,
 					confidenceScore: chemicalData.confidenceScore,
@@ -81,7 +97,7 @@ export async function chemicalLookup(chemicalList) {
 				};
 				dataSummary.reviewSDSCount += 1;
 			} else {
-				dataSummary.sdsFailed.name = {
+				dataSummary.sdsFailed[name] = {
 					name: name,
 					casNumber: casNumber,
 					confidenceScore: chemicalData.confidenceScore,
@@ -111,6 +127,10 @@ export async function chemicalLookup(chemicalList) {
 			errorStatements.push(
 				`Unexpected error processing chemical ${i},${chemicalList[i].name}, ${chemicalList[i].casNumber}: ${err.message}`,
 			);
+			let chemicalData = buildChemicalData({}, chemicalList[i]);
+			chemicalData = formatChemicalData(chemicalData);
+			chemicalData.errorStatements = errorStatements;
+			allRecords.push(chemicalData);
 		}
 	}
 

@@ -23,15 +23,21 @@ export async function scrapeFisherSDS(chemicalData, page, cookieString) {
 	const linkSet = new Set();
 
 	//search name
-	const nameSearchLinks = await searchFisher(name, page, cookieString);
-	for (const link of nameSearchLinks) {
-		linkSet.add(link);
-	}
+	const nameSearchLinks =
+		(await searchFisher(name, page, cookieString)) || [];
+	const casSearchLinks =
+		(await searchFisher(casNumber, page, cookieString)) || [];
 
-	// search via CAS number
-	const casSearchLinks = await searchFisher(casNumber, page, cookieString);
-	for (const link of casSearchLinks) {
-		linkSet.add(link);
+	const maxLength = Math.max(nameSearchLinks.length, casSearchLinks.length);
+
+	for (let i = 0; i < maxLength; i++) {
+		if (nameSearchLinks[i]) {
+			linkSet.add(nameSearchLinks[i]);
+		}
+
+		if (casSearchLinks[i]) {
+			linkSet.add(casSearchLinks[i]);
+		}
 	}
 
 	const allLinks = [...linkSet];
@@ -98,30 +104,59 @@ async function pdfExtract(currLink, cookieString) {
 }
 
 async function searchFisher(searchTerm, page, cookieString) {
+	if (!searchTerm) return [];
+
 	const searchUrl = `https://www.fishersci.com/us/en/catalog/search/sds?selectLang=EN&store=&msdsKeyword=${encodeURIComponent(
 		searchTerm,
 	)}`;
+
 	console.log('Searching:', searchUrl);
 
-	await page.goto(searchUrl, {
-		waitUntil: 'domcontentloaded',
-		timeout: 30000,
-	});
+	for (let attempt = 1; attempt <= 3; attempt++) {
+		try {
+			await page.goto(searchUrl, {
+				waitUntil: 'networkidle2',
+				timeout: 45000,
+			});
 
-	//grab sds links from fisher
-	const sdsLinks = await page.evaluate(() => {
-		return Array.from(document.querySelectorAll('a'))
-			.map((a) => a.href)
-			.filter((href) => href && href.toLowerCase().includes('partnumber'))
-			.slice(0, 3); //first 3 links on the page for a max total of 6
-	});
+			await page.waitForSelector('a', { timeout: 10000 }).catch(() => {});
 
-	if (!sdsLinks.length) {
-		console.log('No SDS links found');
-		return;
+			const sdsLinks = await page.evaluate(() => {
+				return Array.from(document.querySelectorAll('a'))
+					.map((a) => a.href)
+					.filter(
+						(href) =>
+							href && href.toLowerCase().includes('partnumber'),
+					)
+					.slice(0, 3);
+			});
+
+			if (!sdsLinks.length) {
+				console.log('No SDS links found');
+				return [];
+			}
+
+			return sdsLinks;
+		} catch (err) {
+			console.error(
+				`Fisher search failed attempt ${attempt}:`,
+				err.message,
+			);
+
+			if (
+				err.message.includes('detached Frame') ||
+				err.message.includes('Execution context was destroyed') ||
+				err.message.includes('Cannot find context')
+			) {
+				await sleep();
+				continue;
+			}
+
+			return [];
+		}
 	}
 
-	return sdsLinks;
+	return [];
 }
 
 async function findBestSDS(sdsLinks, chemicalData, page, cookieString) {

@@ -89,6 +89,10 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	}
 
 	//check signal word
+
+	console.log('LOOK HERE ==============');
+	console.log(chemicalData.pubChemSignalWord);
+	console.log(sdsData.sdsSignalWord);
 	if (
 		chemicalData.pubChemSignalWord.toLowerCase().trim() ===
 		sdsData.sdsSignalWord.toLowerCase().trim()
@@ -153,27 +157,27 @@ export function generateConfidenceScore(chemicalData, sdsData) {
 	const pubchemMW = Number(chemicalData.pubChemMolecularWeight);
 
 	if (isNaN(sdsMW)) {
-		confidenceScore -= 20;
+		confidenceScore -= 10;
 		confidenceScoreInfo.push({
-			message: '❌ No molecular weight found in SDS (-20)',
+			message: '❌ No molecular weight found in SDS (-10)',
 			sdsValue: sdsMW,
 			pubChemValue: pubchemMW,
-			penalty: '-20',
+			penalty: '-10',
 		});
-		console.log('❌ No molecular weight found in SDS (-20)');
+		console.log('❌ No molecular weight found in SDS (-10)');
 	} else if (!isNaN(pubchemMW)) {
 		if (sdsMW >= pubchemMW - 1 && sdsMW <= pubchemMW + 1) {
 			console.log(
 				`✅ Molecular weight within +/- 1 g/mol, SDS: ${sdsMW}, PubChem: ${pubchemMW}`,
 			);
 		} else {
-			confidenceScore -= 20;
+			confidenceScore -= 10;
 			console.log(`❌ Molecular weight NOT within +/- 1 g/mol`);
 			confidenceScoreInfo.push({
 				message: '❌ Molecular Weight NOT within +/- 1 g/mol',
 				sdsValue: sdsMW,
 				pubChemValue: pubchemMW,
-				penalty: '-20',
+				penalty: '-10',
 			});
 		}
 	}

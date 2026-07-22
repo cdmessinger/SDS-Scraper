@@ -184,34 +184,36 @@ function findHazardInformation(rawData) {
 
 		//setting shortcodes for pictograms, usefor for certain exports and shorthands
 		const pictogramCodes = [];
-		for (let i = 0; i < pictograms.length; i++) {
-			const currPictogram = pictograms[i].toLowerCase().trim();
+		if (pictograms) {
+			for (let i = 0; i < pictograms.length; i++) {
+				const currPictogram = pictograms[i].toLowerCase().trim();
 
-			if (currPictogram.includes('acute')) {
-				pictogramCodes.push('AC');
-			} else if (currPictogram.includes('corrosive')) {
-				pictogramCodes.push('CO');
-			} else if (currPictogram.includes('explosive')) {
-				pictogramCodes.push('EX');
-			} else if (currPictogram.includes('gas')) {
-				pictogramCodes.push('GA');
-			} else if (currPictogram.includes('oxidizer')) {
-				pictogramCodes.push('OX');
-			} else if (
-				currPictogram.includes('carcinogen') ||
-				currPictogram.includes('health hazard')
-			) {
-				pictogramCodes.push('CA');
-			} else if (currPictogram.includes('environmental')) {
-				pictogramCodes.push('EN');
-			} else if (currPictogram.includes('flammable')) {
-				pictogramCodes.push('FL');
-			} else if (currPictogram.includes('irritant')) {
-				pictogramCodes.push('IR');
-			} else
-				errorStatements.push(
-					'Error: could not identify one or more pictogram codes',
-				);
+				if (currPictogram.includes('acute')) {
+					pictogramCodes.push('AC');
+				} else if (currPictogram.includes('corrosive')) {
+					pictogramCodes.push('CO');
+				} else if (currPictogram.includes('explosive')) {
+					pictogramCodes.push('EX');
+				} else if (currPictogram.includes('gas')) {
+					pictogramCodes.push('GA');
+				} else if (currPictogram.includes('oxidizer')) {
+					pictogramCodes.push('OX');
+				} else if (
+					currPictogram.includes('carcinogen') ||
+					currPictogram.includes('health hazard')
+				) {
+					pictogramCodes.push('CA');
+				} else if (currPictogram.includes('environmental')) {
+					pictogramCodes.push('EN');
+				} else if (currPictogram.includes('flammable')) {
+					pictogramCodes.push('FL');
+				} else if (currPictogram.includes('irritant')) {
+					pictogramCodes.push('IR');
+				} else
+					errorStatements.push(
+						'Error: could not identify one or more pictogram codes',
+					);
+			}
 		}
 
 		if (pictogramCodes.length === 0) {

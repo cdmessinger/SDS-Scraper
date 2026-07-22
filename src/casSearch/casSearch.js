@@ -18,6 +18,8 @@ export async function casSearch(item, browser, page, cookieString) {
 	const errorStatements = [];
 
 	//call pubChem API
+	let pubChemSuccess = false;
+
 	console.log('CALLING PUBCHEM API');
 	const apiRawData = await fetchFromPubChem(casNumber); //grab raw data, format/search after
 	if (!apiRawData) {
@@ -60,11 +62,17 @@ export async function casSearch(item, browser, page, cookieString) {
 					errorStatements.push(error);
 				}
 			}
+			pubChemSuccess = true;
 		}
 	}
 	//====================
 	//Scrape FisherSci website for SDS sheets
 	//====================
+
+	//skip entry if we don't get a pubChem response --> cannot verify an sds
+	if (pubChemSuccess !== true) {
+		return { chemicalData, errorStatements };
+	}
 
 	console.log('Attempting to find an SDS sheet');
 
@@ -82,7 +90,6 @@ export async function casSearch(item, browser, page, cookieString) {
 
 	//format our data block for return
 	chemicalData = formatChemicalData(chemicalData);
-	chemicalData.errorStatements = errorStatements;
 
-	return chemicalData;
+	return { chemicalData, errorStatements };
 }

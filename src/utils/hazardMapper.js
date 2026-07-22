@@ -16,193 +16,9 @@ const nonHCodeText = readFileSync(
 const hCodeMap = JSON.parse(hCodeText);
 const nonHCodeMap = JSON.parse(nonHCodeText);
 
-const hazardBuckets = {
-	acute: [
-		// Skull & Crossbones (GHS06)
-		'H300',
-		'H301',
-		'H302',
-		'H310',
-		'H311',
-		'H312',
-		'H330',
-		'H331',
-		'H332',
-		// Also narcotic/respiratory irritation that falls under acute effects
-		'H304',
-		'H333',
-		'H334',
-		'H335',
-		'H336',
-	],
-
-	corrosive: [
-		// Corrosion pictogram (GHS05)
-		'H290',
-		'H314',
-		'H318',
-	],
-
-	flammable: [
-		// Flame pictogram (GHS02)
-		'H220',
-		'H221',
-		'H222',
-		'H223',
-		'H224',
-		'H225',
-		'H226',
-		'H227',
-		'H228',
-		'H229',
-		'H241',
-		'H242',
-		'H250',
-		'H251',
-		'H252',
-		'H260',
-		'H261',
-	],
-
-	healthHazard: [
-		// Chronic health hazards (GHS08)
-		'H304',
-		'H340',
-		'H341',
-		'H350',
-		'H351',
-		'H360',
-		'H360F',
-		'H360D',
-		'H360FD',
-		'H360Df',
-		'H360Fd',
-		'H361',
-		'H361f',
-		'H361d',
-		'H361fd',
-		'H362',
-		'H370',
-		'H371',
-		'H372',
-		'H373',
-	],
-
-	gas: [
-		// Gas cylinder pictogram (GHS04)
-		'H270',
-		'H271',
-		'H272', // oxidizing gases sometimes overlap
-		'H280',
-		'H281',
-	],
-
-	environmental: [
-		// Environmental hazard (GHS09)
-		'H400',
-		'H401',
-		'H402',
-		'H410',
-		'H411',
-		'H412',
-		'H413',
-	],
-
-	irritant: [
-		// Exclamation mark pictogram (GHS07)
-		'H303',
-		'H313',
-		'H315',
-		'H316',
-		'H317',
-		'H319',
-		'H335',
-		'H336',
-	],
-
-	explosive: [
-		// Exploding bomb pictogram (GHS01)
-		'H200',
-		'H201',
-		'H202',
-		'H203',
-		'H204',
-		'H205',
-		'H230',
-		'H231',
-		'H240',
-	],
-
-	oxidizer: [
-		// Flame over circle (GHS03)
-		'H270',
-		'H271',
-		'H272',
-	],
-};
-
-const keywordToHCodeLookup = {
-	//Acute Toxicity
-	toxic: 'acute',
-	toxicity: 'acute',
-	acute: 'acute',
-	fatal: 'acute',
-	poison: 'acute',
-	organs: 'acute',
-	//Corrosive
-	corrosive: 'corrosive',
-	corrosion: 'corrosive',
-	acid: 'corrosive',
-	base: 'corrosive',
-	//Irritant
-	irritant: 'irritant',
-	irritation: 'irritant',
-	sensitivity: 'irritant',
-	allergic: 'irritant',
-	//Flammable
-	flammable: 'flammable',
-	flame: 'flammable',
-	combustible: 'flammable',
-	combustion: 'flammable',
-	combust: 'flammable',
-	ignite: 'flammable',
-	ignitable: 'flammable',
-	//Oxidizer
-	oxidizing: 'oxidizer',
-	oxidizer: 'oxidizer',
-	//Health Hazard
-	health: 'healthHazard',
-	'health hazard': 'healthHazard',
-	healthhazard: 'healthHazard',
-	carcinogenic: 'healthHazard',
-	carcinogen: 'healthHazard',
-	cancer: 'healthHazard',
-	mutagenic: 'healthHazard',
-	mutagen: 'healthHazard',
-	reproductive: 'healthHazard',
-	'target organ': 'healthHazard',
-	targetorgan: 'healthHazard',
-	//Environmental
-	aquatic: 'environmental',
-	environmental: 'environmental',
-	environment: 'environmental',
-	marine: 'environmental',
-	water: 'environmental',
-	ecosystem: 'environmental',
-	//Gas
-	gas: 'gas',
-	compressed: 'gas',
-	compress: 'gas',
-	pressure: 'gas',
-	pressurized: 'gas',
-	//Explosive
-	explosive: 'explosive',
-	explosion: 'explosive',
-	explode: 'explosive',
-	reactive: 'explosive',
-};
-
 export function findHCodes(hazardArray) {
+	console.log('Hazards Array:', hazardArray);
+
 	//if no hazards exist, return instantly with 'none' values
 	if (hazardArray.length === 1 && hazardArray[0] === '') {
 		return {
@@ -212,123 +28,97 @@ export function findHCodes(hazardArray) {
 			signalWord: 'None',
 		};
 	}
-
+	//initialize variables
 	const allResults = [];
-	const allHazardStatements = [];
 	const pictogramSet = new Set();
 	const pictogramCodeSet = new Set();
+	const hazardSet = new Set();
 	const hCodeSet = new Set();
+	const errors = [];
 
 	for (const hazard of hazardArray) {
-		//convert sds statement into an array of words to check
-		const wordArray = normalizeHazStatment(hazard);
+		console.log('Current Hazard -->', hazard);
 
-		for (let [keyword, label] of Object.entries(keywordToHCodeLookup)) {
-			//ignores a weird parsing issue that sometimes returns "category" inside hazard statements --> just skips entry
+		//converting pdf to text sometimes has weird formatting that includes "Category" or "Specific organ toxicity", which is not actually a hazard statement, remove it
+		if (
+			hazard.toLowerCase().includes('category') ||
+			hazard.toLowerCase().includes('specific')
+		) {
+			continue;
+		}
 
-			let lowerCaseHaz = hazard.toLowerCase();
+		//normalize hazard statements and convert them to tokens for searching
+		const wordArray = normalizeHazardStatement(hazard);
+		console.log('Tokens -->', wordArray);
 
-			if (
-				lowerCaseHaz.includes('category') ||
-				lowerCaseHaz.includes('specific')
-			) {
-				// console.log(
-				// 	'hazard contains "category" or "specific organ" --> ignored: ',
-				// 	hazard,
-				// );
-				break;
-			}
+		//=========CHECK 1: Compare hazard to all H Codes in JSON file===============
+		console.log('1.) Checking against all known hazard statements');
+		const data = hCodeLookup(hazard, wordArray);
 
-			if (wordArray.includes(keyword)) {
-				//First check --> check the list of HCODES in the corresponding bucket based on a keyword match
-				const data = hCodeLookup(wordArray, label);
+		console.log('data', data);
 
-				if (checkPercentMatch(data) === true) {
-					allResults.push(data);
-					break;
-				}
+		// some hazard statements have mulitple H Codes, which is formated in JSON Object as things like "H300+H310", we separate them out
+		if (data.bestHCode && data.bestHCode.includes('+')) {
+			data.bestHCode = data.bestHCode.split(/\+/);
+		} else {
+			//maintain array formating
+			data.bestHCode = [data.bestHCode];
+		}
 
-				// console.log('running check 2 on: ', hazard);
-				const fallbackLookup = fallBackMapper(wordArray, label);
+		//if percent match is greater than 75% match, we assume we found correct statement and add to our return Object
+		if (checkPercentMatch(data) === true) {
+			allResults.push(data);
+		} else {
+			//===========Check 2: Compare against a few niche cases that arent typical hazard statements (rare)
+			console.log('2.) Checking against a few non-H Code statements');
+			const nonHCodeData = nonHCodeLookup(wordArray);
 
-				if (checkPercentMatch(fallbackLookup) === true) {
-					allResults.push(fallbackLookup);
-					break;
-				}
-
-				// console.log('running check 3 on: ', hazard);
-				const nonHCodeData = nonHCodeLookup(wordArray);
-
-				if (checkPercentMatch(nonHCodeData) === true) {
-					allResults.push(nonHCodeData);
-					break;
-				} else {
-					//return whatever we input
-					// console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
-					allResults.push({
-						bestMatch: hazard,
-						hCode: 'None',
-						pictogram: '',
-						pictogramCode: '',
-						percentMatch: 'No match found',
-					});
-					break;
-				}
+			//if percent match is greater than 75% match, we assume we found correct statement and add to our return Object
+			if (checkPercentMatch(nonHCodeData) === true) {
+				allResults.push(nonHCodeData);
 			} else {
-				//run check on ALL hcodes and non-hcodes
-				// console.log('NO KEYWORD MATCH RUNNING BACKUP');
-				const fallbackLookup = fallBackMapper(
-					wordArray,
-					(label = 'none'),
-				);
-
-				if (checkPercentMatch(fallbackLookup) === true) {
-					allResults.push(fallbackLookup);
-					break;
-				}
-				const nonHCodeData = nonHCodeLookup(wordArray);
-
-				if (checkPercentMatch(nonHCodeData) === true) {
-					allResults.push(nonHCodeData);
-					break;
-				} else {
-					//return whatever we input
-					// console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
-					allResults.push({
-						bestMatch: hazard,
-						hCode: 'None',
-						pictogram: '',
-						pictogramCode: '',
-						percentMatch: 'No match found',
-					});
-					break;
-				}
+				//otherwise return what we put in
+				console.log('NO CONFIDENT MATCHES FOUND FOR: ', hazard);
+				errors.push(`ERROR matching this hazard statement: ${hazard}`);
+				allResults.push({
+					bestMatch: hazard,
+					bestHCode: 'None',
+					pictogram: '',
+					pictogramCode: '',
+					signalWord: 'Not Found',
+					percentMatch: 'No match found',
+				});
 			}
 		}
 	}
 
-	//determine signal word to be returned --> if "danger" > "warning" > none --> only return the highest we find
-	const signalWord = determineSignalWord(allResults);
+	//========= Organize and return data collected =========
 
-	//organize and return data
 	for (const result of allResults) {
-		allHazardStatements.push(result.bestMatch);
+		hazardSet.add(result.bestMatch);
+		//Add pictograms
 		if (result.pictogram !== '') {
 			pictogramSet.add(result.pictogram);
 		}
+		//Add pictogram codes
 		if (result.pictogramCode !== '') {
 			pictogramCodeSet.add(result.pictogramCode);
 		}
-		if (result.hCode !== 'None') {
-			hCodeSet.add(result.hCode);
+		//Add HCodes
+		console.log(result.bestHCode);
+		for (const hCode of result.bestHCode) {
+			if (result.bestHCode !== 'None') {
+				hCodeSet.add(hCode);
+			}
 		}
 	}
 
+	let allHazardStatements = [...hazardSet];
 	let allPictograms = [...pictogramSet];
 	let allPictogramCodes = [...pictogramCodeSet];
-	const allHCodes = [...hCodeSet]; //currently not being returned but can be added if wanted
+	const allHCodes = [...hCodeSet]; // not currently being returned
 
-	//if no pictograms exist, return preset array to not break formating for excel sheet
+	//if no pictograms exist, return an arr to not break formatting
 	if (allPictograms.length === 0) {
 		allPictograms = [' '];
 	}
@@ -336,13 +126,16 @@ export function findHCodes(hazardArray) {
 		allPictogramCodes = [' '];
 	}
 
-	// console.log('===================');
-	// console.log('hazards:', allHazardStatements);
-	// console.log('pictograms:', allPictograms);
-	// console.log('pictogram codes:', allPictogramCodes);
-	// console.log('HCodes: ', allHCodes);
-	// console.log(signalWord);
-	// console.log('===================');
+	//determine signal word to be returned: Danger > Warning > None
+	const signalWord = determineSignalWord(allResults);
+
+	console.log('===================');
+	console.log('hazards:', allHazardStatements);
+	console.log('pictograms:', allPictograms);
+	console.log('pictogram codes:', allPictogramCodes);
+	console.log('HCodes: ', allHCodes);
+	console.log(signalWord);
+	console.log('===================');
 
 	return {
 		allHazardStatements,
@@ -352,69 +145,13 @@ export function findHCodes(hazardArray) {
 	};
 }
 
-//First check --> matched a keyword and so we check all the hcodes in that bucket for a match
-function hCodeLookup(wordArray, bucketLabel) {
-	// console.log('CHECK 1 RUNNING ON: ', wordArray);
-	const bucket = hazardBuckets[bucketLabel];
-
-	let bestMatchScore = 0;
-	let bestMatch = null;
-	let percentMatch = 0;
-	let hCode = null;
-	let pictogram = '';
-	let pictogramCode = '';
-	let signalWord = '';
-
-	for (let i = 0; i < bucket.length; i++) {
-		hCode = bucket[i];
-		const currLookupStatement = hCodeMap[hCode].statement;
-		pictogram = hCodeMap[hCode].pictogram;
-		pictogramCode = hCodeMap[hCode].pictogramCode;
-		signalWord = hCodeMap[hCode].signalWord;
-		const tokens = hCodeMap[hCode].tokens;
-		const totalWords = tokens.length;
-		let wordMatches = totalWords; // score starts full and substracts on mismatches
-
-		for (const word of tokens) {
-			if (!wordArray.includes(word)) {
-				wordMatches -= 1;
-			}
-		}
-		if (wordMatches === totalWords) {
-			//perfect match --> return immediately
-
-			bestMatch = currLookupStatement;
-			// console.log('>>>perfect match found<<<');
-			percentMatch = 100;
-
-			return {
-				bestMatch,
-				hCode,
-				pictogram,
-				pictogramCode,
-				percentMatch,
-				signalWord,
-			};
-		}
-
-		//tracks best partial match
-		if (!bestMatch || bestMatchScore < wordMatches) {
-			bestMatch = currLookupStatement;
-			bestMatchScore = wordMatches;
-			percentMatch = Math.round((bestMatchScore / totalWords) * 100);
-		}
-	}
-
-	return { bestMatch, hCode, pictogram, pictogramCode, percentMatch };
-}
-
-function normalizeHazStatment(statement) {
+function normalizeHazardStatement(hazard) {
 	const returnedArray = [];
 
-	//split on whitespace
-	let words = statement.split(/\s+/);
+	//split words on whitespace
+	let words = hazard.split(/\s+/);
 
-	//normalizee
+	//normalize
 	for (let word of words) {
 		word = word
 			.toLowerCase()
@@ -425,77 +162,95 @@ function normalizeHazStatment(statement) {
 			returnedArray.push(word);
 		}
 	}
-
 	return returnedArray;
 }
 
-function fallBackMapper(statementArray, label, mode) {
-	// console.log('RUNNING FALLBACK ON THIS STATEMENT: ', statementArray);
-
-	//take out the hCodes we've already checked
-	let search;
-
-	if (label !== 'none') {
-		search = { ...hazardBuckets };
-		delete search[label];
-	} else {
-		search = hazardBuckets;
-	}
-
+function hCodeLookup(hazard, wordArray) {
 	let bestMatchScore = 0;
 	let bestMatch = null;
 	let percentMatch = 0;
-	let hCode = null;
+	let bestHCode = null;
 	let pictogram = '';
 	let pictogramCode = '';
 	let signalWord = '';
 
-	for (const [bucket, keys] of Object.entries(search)) {
-		// console.log('BUCKET:', bucket);
-		for (let i = 0; i < keys.length; i++) {
-			hCode = keys[i];
-			const currLookupStatement = hCodeMap[hCode].statement;
-			pictogram = hCodeMap[hCode].pictogram;
-			pictogramCode = hCodeMap[hCode].pictogramCode;
-			signalWord = hCodeMap[hCode].signalWord;
-			const tokens = hCodeMap[hCode].tokens;
-			const totalWords = tokens.length;
-			let wordMatches = totalWords;
+	//loop over all known H Codes
+	for (const [hCode, hCodeData] of Object.entries(hCodeMap)) {
+		const currLookupStatement = hCodeData.statement;
+		const tokens = hCodeData.tokens;
+		const totalWords = tokens.length;
+		let wordMatches = totalWords; //score starts max and substracts on mismatches
 
-			for (const word of tokens) {
-				if (!statementArray.includes(word)) {
+		//if amount of words is +/- 3 to our word count in H Code statement, we check it, otherwise we skip
+		//this avoids invalid matches when H Codes sometimes stack on each other (i.e 'Toxic if swallowed' versus 'Toxic if swallowed, in contact with skin, or if inhaled')
+		if (
+			wordArray.length + 3 >= totalWords &&
+			wordArray.length - 3 <= totalWords
+		) {
+			for (const word of wordArray) {
+				if (!tokens.includes(word)) {
 					wordMatches -= 1;
 				}
 			}
+
 			if (wordMatches === totalWords) {
-				//perfect match --> return immediately
+				//perfect match, return immediately
 
 				bestMatch = currLookupStatement;
-				// console.log('>>>>>>SECOND PASS: PERF MATCH FOUND>>>>');
+				bestHCode = hCode;
+				pictogram = hCodeData.pictogram;
+				pictogramCode = hCodeData.pictogramCode;
+				signalWord = hCodeData.signalWord;
+				console.log('Perfect Match Found: ');
+				console.log('match: ', currLookupStatement);
+				console.log('input:', hazard);
 				percentMatch = 100;
 
 				return {
 					bestMatch,
-					hCode,
+					bestHCode,
 					pictogram,
 					pictogramCode,
 					percentMatch,
 					signalWord,
 				};
 			}
+
+			//track a best partial match
 			if (!bestMatch || bestMatchScore < wordMatches) {
 				bestMatch = currLookupStatement;
+				bestHCode = hCode;
+				pictogram = hCodeData.pictogram;
+				pictogramCode = hCodeData.pictogramCode;
+				signalWord = hCodeData.signalWord;
 				bestMatchScore = wordMatches;
 				percentMatch = Math.round((bestMatchScore / totalWords) * 100);
 			}
 		}
-		// console.log(
-		// 	'SECOUND PASS DIDNT FIND PERF MATCH:',
-		// 	bestMatch,
-		// 	percentMatch,
-		// );
 	}
-	return { bestMatch, hCode, pictogram, pictogramCode, percentMatch };
+
+	//returning closest match found
+	console.log('No perfect match found, returning best avaliable match:');
+	console.log(bestMatch, bestHCode, pictogram, pictogramCode, percentMatch);
+
+	return {
+		bestMatch,
+		bestHCode,
+		pictogram,
+		pictogramCode,
+		signalWord,
+		percentMatch,
+	};
+}
+
+function checkPercentMatch(data) {
+	const percentMatch = data.percentMatch;
+
+	if (data && percentMatch >= 75) {
+		return true;
+	} else {
+		return false;
+	}
 }
 
 function nonHCodeLookup(wordArray) {
@@ -514,8 +269,8 @@ function nonHCodeLookup(wordArray) {
 			statement.charAt(0).toUpperCase() +
 			statement.slice(1).toLowerCase();
 
-		for (const word of tokens) {
-			if (!wordArray.includes(word)) {
+		for (const word of wordArray) {
+			if (!tokens.includes(word)) {
 				wordMatches -= 1;
 			}
 		}
@@ -529,7 +284,7 @@ function nonHCodeLookup(wordArray) {
 
 			return {
 				bestMatch,
-				hCode: '',
+				bestHCode: '',
 				pictogram: '',
 				pictogramCode: '',
 				percentMatch,
@@ -543,11 +298,11 @@ function nonHCodeLookup(wordArray) {
 			bestMatchScore = wordMatches;
 			percentMatch = Math.round((bestMatchScore / totalWords) * 100);
 		}
-		//now check wordarray against tokens, then return statement
 	}
+	//return best partial match if no perfect match found
 	return {
 		bestMatch,
-		hCode: '',
+		bestHCode: '',
 		pictogram: '',
 		pictogramCode: '',
 		percentMatch,
@@ -555,19 +310,7 @@ function nonHCodeLookup(wordArray) {
 	};
 }
 
-function checkPercentMatch(data) {
-	const percentMatch = data.percentMatch;
-
-	if (data && percentMatch >= 75) {
-		return true;
-	} else {
-		return false;
-	}
-}
-
 function determineSignalWord(allResults) {
-	// console.log('DETERMINING SIGNAL WORD NOW:');
-
 	//initialize as "none", if we don't match any signal words we return it as 'none'
 	let result = 'None';
 

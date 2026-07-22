@@ -11,10 +11,11 @@
 	"license": "ISC",
 	"type": "module",
 	"dependencies": {
+		"exceljs": "^4.4.0",
 		"fetch": "^1.1.0",
 		"node-fetch": "^3.3.2",
 		"pdfjs": "^2.5.4",
-		"pdfjs-dist": "^5.4.624",
+		"pdfjs-dist": "^5.5.207",
 		"puppeteer": "^24.37.2"
 	}
 }

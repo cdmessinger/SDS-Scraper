@@ -2,8 +2,8 @@ import { chemicalLookup } from './src/utils/imports.js';
 
 const chemicalList = [
 	{
-		name: 'nitric acid',
-		casNumber: '7697-37-2',
+		name: 'cyclohexane',
+		casNumber: '110-82-7',
 	},
 ];
 

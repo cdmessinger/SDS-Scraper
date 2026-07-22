@@ -60,7 +60,7 @@ export function cleanHazardBlock(text) {
 		.split(/Precautionary/i)[0]
 		.replace(/\+?\d[\d\s\-()]{6,}\d/g, '')
 		.replace(
-			/(\b(?:Causes|May(?:\s+cause|\s+form)?|Harmful|Fatal|Toxic|Flammable|Combustible|Acute|Skin|Serious|Specific|Extremely|Highly|Reacts|Finely|Explosive|Unstable|Fine|Pressurized|Heating|Catches|Self-Heating|In|Contains|Chemical|Suspected|Very|Harms|Static|Rapid|Causes|H\d{3})\b|\()/g,
+			/(\b(?:Causes|May(?:\s+cause|\s+form)?|Harmful|Fatal|Toxic|Flammable|Combustible|Acute|Skin|Serious|Specific|Extremely|Highly|Reacts|Finely|Explosive|Unstable|Fine|Pressurized|Heating|Catches|Self-Heating|In|Contains|Chemical|Suspected|Very|Harms|Static|Rapid|Oxidizing|Causes|H\d{3})\b|\()/g,
 			'\n$1',
 		) // insert line break first
 		// .replace(/^\s*\(\s*$/gm, "")        // NEW: remove standalone "(" lines
@@ -70,7 +70,7 @@ export function cleanHazardBlock(text) {
 		.trim();
 
 	const HAZARD_STARTERS =
-		/^(H\d{3}|Causes|May(?:\s+cause|\s+form)?|Harmful|Fatal|Toxic|Flammable|Combustible|Acute|Skin|Serious|Specific|Extremely|Highly|Reacts|Finely|Explosive|Unstable|Fine|Pressurized|Heating|Catches|Self-Heating|In|Contains|Chemical|Suspected|Very|Harms|Static|Rapid|Causes)\b/;
+		/^(H\d{3}|Causes|May(?:\s+cause|\s+form)?|Harmful|Fatal|Toxic|Flammable|Combustible|Acute|Skin|Serious|Specific|Extremely|Highly|Reacts|Finely|Explosive|Unstable|Fine|Pressurized|Heating|Catches|Self-Heating|In|Contains|Chemical|Suspected|Very|Harms|Static|Oxidizing|Rapid|Causes)\b/;
 
 	let cleanedHazardBlock = cleanedText
 		.split('\n')
